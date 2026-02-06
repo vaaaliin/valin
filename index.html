@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tebak Landmark Dunia</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+<!-- Tailwind CSS for layout base -->
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root {
+--primary: #6366f1;
+--success: #22c55e;
+--danger: #ef4444;
+--glass: rgba(255, 255, 255, 0.15);
+--glass-border: rgba(255, 255, 255, 0.2);
+}
+
+body {
+font-family: 'Poppins', sans-serif;
+background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+min-height: 100vh;
+color: white;
+display: flex;
+align-items: center;
+justify-content: center;
+overflow-x: hidden;
+margin: 0;
+padding: 20px;
+}
+
+.glass-card {
+background: var(--glass);
+backdrop-filter: blur(12px);
+-webkit-backdrop-filter: blur(12px);
+border: 1px solid var(--glass-border);
+border-radius: 24px;
+box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+.landmark-img {
+width: 100%;
+height: 250px;
+object-fit: cover;
+border-radius: 16px;
+margin-bottom: 20px;
+box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+transition: transform 0.3s ease;
+}
+
+.btn-option {
+background: rgba(255, 255, 255, 0.05);
+border: 1px solid var(--glass-border);
+transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+cursor: pointer;
+}
+
+.btn-option:hover:not(:disabled) {
+background: rgba(255, 255, 255, 0.2);
+transform: translateY(-2px);
+}
+
+.correct {
+background: var(--success) !important;
+border-color: #4ade80 !important;
+animation: bounce 0.5s ease;
+}
+
+.wrong {
+background: var(--danger) !important;
+border-color: #f87171 !important;
+animation: shake 0.5s ease;
+}
+
+@keyframes shake {
+0%, 100% { transform: translateX(0); }
+25% { transform: translateX(-10px); }
+75% { transform: translateX(10px); }
+}
+
+@keyframes bounce {
+0%, 100% { transform: scale(1); }
+50% { transform: scale(1.05); }
+}
+
+.progress-bar-fill {
+transition: width 0.4s ease-out;
+background: linear-gradient(90deg, #6366f1, #a855f7);
+}
+
+.hidden { display: none; }
+
+.hint-text {
+color: #fbbf24;
+font-style: italic;
+font-size: 0.9rem;
+animation: fadeIn 0.5s ease;
+}
+
+@keyframes fadeIn {
+from { opacity: 0; transform: translateY(-5px); }
+to { opacity: 1; transform: translateY(0); }
+}
+
+/* Mobile Adjustments */
+@media (max-width: 640px) {
+.landmark-img { height: 180px; }
+.container { padding: 10px; }
+}
+</style>
+</head>
+<body>
+
+<div id="game-container" class="max-w-xl w-full">
+
+<!-- Start Screen -->
+<div id="start-screen" class="glass-card p-8 text-center">
+<h1 class="text-4xl font-bold mb-4">Tebak Landmark</h1>
+<p class="mb-8 text-gray-300">Uji pengetahuanmu tentang keajaiban dunia!</p>
+<button onclick="startGame()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 px-8 rounded-full transition-all">
+Mulai Petualangan
+</button>
+</div>
+
+<!-- Quiz Screen -->
+<div id="quiz-screen" class="glass-card p-6 hidden">
+<!-- Header Stats -->
+<div class="flex justify-between items-center mb-4">
+<span class="text-sm font-semibold tracking-wider uppercase text-gray-400">Skor: <span id="score">0</span></span>
+<span id="question-counter" class="text-sm text-gray-400">1/10</span>
+</div>
+
+<!-- Progress Bar -->
+<div class="w-full bg-gray-800 rounded-full h-2 mb-6">
+<div id="progress" class="progress-bar-fill h-2 rounded-full" style="width: 0%"></div>
+</div>
+
+<!-- Image Container -->
+<img id="landmark-image" src="" alt="Landmark" class="landmark-img">
+
+<!-- Hint Section -->
+<div class="mb-4 text-center h-8">
+<button id="hint-btn" onclick="showHint()" class="text-xs text-indigo-300 hover:text-indigo-100 underline">
+Butuh bantuan? ( -5 poin )
+</button>
+<p id="hint-display" class="hint-text hidden"></p>
+</div>
+
+<!-- Question Text -->
+<h2 id="question-text" class="text-xl font-semibold mb-6 text-center">Di mana lokasi landmark ini?</h2>
+
+<!-- Options -->
+<div id="options-container" class="grid grid-cols-1 gap-3">
+<!-- Buttons will be injected here -->
+</div>
+</div>
+
+<!-- End Screen -->
+<div id="end-screen" class="glass-card p-8 text-center hidden">
+<h2 class="text-3xl font-bold mb-2">Permainan Selesai!</h2>
+<p id="final-message" class="text-gray-300 mb-6">Luar biasa! Kamu mengenal dunia dengan baik.</p>
+
+<div class="bg-white/5 rounded-2xl p-6 mb-8 border border-white/10">
+<p class="text-sm text-gray-400 uppercase tracking-widest mb-1">Skor Akhir</p>
+<h3 id="final-score" class="text-5xl font-bold text-indigo-400">0</h3>
+</div>
+
+<button onclick="restartGame()" class="w-full bg-white text-indigo-900 font-bold py-3 px-8 rounded-xl hover:bg-gray-200 transition-all">
+Main Lagi
+</button>
+</div>
+
+</div>
+
+<script>
+const quizData = [
+{
+image: "https://images.unsplash.com/photo-1543349689-9a4d426bee8e?auto=format&fit=crop&q=80&w=800",
+options: ["Paris, Prancis", "Roma, Italia", "Berlin, Jerman", "Madrid, Spanyol"],
+correct: 0,
+hint: "Dikenal sebagai Menara Besi di Kota Cinta."
+},
+{
+image: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&q=80&w=800",
+options: ["Meksiko", "Mesir", "Peru", "Yordania"],
+correct: 1,
+hint: "Satu-satunya Tujuh Keajaiban Dunia Kuno yang masih berdiri."
+},
+{
+image: "https://images.unsplash.com/photo-1548013146-72479768bbaa?auto=format&fit=crop&q=80&w=800",
+options: ["Thailand", "Pakistan", "India", "Bangladesh"],
+correct: 2,
+hint: "Monumen cinta yang terbuat dari marmer putih."
+},
+{
+image: "https://images.unsplash.com/photo-1503917988258-f87a78e3c995?auto=format&fit=crop&q=80&w=800",
+options: ["Brasil", "Portugal", "Argentina", "Chile"],
+correct: 0,
+hint: "Patung raksasa Yesus Kristus di puncak Gunung Corcovado."
+},
+{
+image: "https://images.unsplash.com/photo-1529619768328-e37af76c6fe5?auto=format&fit=crop&q=80&w=800",
+options: ["Korea Selatan", "Tiongkok", "Jepang", "Vietnam"],
+correct: 1,
+hint: "Struktur militer terpanjang yang pernah dibangun manusia."
+}
+];
+
+let currentQuestion = 0;
+let score = 0;
+let hintUsed = false;
+let canAnswer = true;
+
+const startScreen = document.getElementById('start-screen');
+const quizScreen = document.getElementById('quiz-screen');
+const endScreen = document.getElementById('end-screen');
+const optionsContainer = document.getElementById('options-container');
+const scoreDisplay = document.getElementById('score');
+const progressDisplay = document.getElementById('progress');
+const questionCounter = document.getElementById('question-counter');
+const landmarkImage = document.getElementById('landmark-image');
+const hintBtn = document.getElementById('hint-btn');
+const hintDisplay = document.getElementById('hint-display');
+
+function startGame() {
+startScreen.classList.add('hidden');
+quizScreen.classList.remove('hidden');
+loadQuestion();
+}
+
+function loadQuestion() {
+canAnswer = true;
+hintUsed = false;
+hintDisplay.classList.add('hidden');
+hintBtn.classList.remove('hidden');
+
+const q = quizData[currentQuestion];
+landmarkImage.src = q.image;
+questionCounter.innerText = `${currentQuestion + 1}/${quizData.length}`;
+progressDisplay.style.width = `${(currentQuestion / quizData.length) * 100}%`;
+
+optionsContainer.innerHTML = '';
+q.options.forEach((opt, index) => {
+const btn = document.createElement('button');
+btn.className = 'btn-option w-full py-4 px-6 rounded-xl text-left font-medium';
+btn.innerText = opt;
+btn.onclick = () => checkAnswer(index, btn);
+optionsContainer.appendChild(btn);
+});
+}
+
+function showHint() {
+if (!hintUsed && score >= 5) {
+score -= 5;
+scoreDisplay.innerText = score;
+hintUsed = true;
+hintBtn.classList.add('hidden');
+hintDisplay.innerText = `Petunjuk: ${quizData[currentQuestion].hint}`;
+hintDisplay.classList.remove('hidden');
+} else if (score < 5) {
+hintDisplay.innerText = "Skor tidak cukup untuk bantuan!";
+hintDisplay.classList.remove('hidden');
+}
+}
+
+function checkAnswer(selectedIndex, btn) {
+if (!canAnswer) return;
+canAnswer = false;
+
+const correctIndex = quizData[currentQuestion].correct;
+const buttons = optionsContainer.getElementsByTagName('button');
+
+if (selectedIndex === correctIndex) {
+btn.classList.add('correct');
+score += 20;
+scoreDisplay.innerText = score;
+} else {
+btn.classList.add('wrong');
+buttons[correctIndex].classList.add('correct');
+}
+
+// Move to next question after delay
+setTimeout(() => {
+currentQuestion++;
+if (currentQuestion < quizData.length) {
+loadQuestion();
+} else {
+showEndScreen();
+}
+}, 1500);
+}
+
+function showEndScreen() {
+quizScreen.classList.add('hidden');
+endScreen.classList.remove('hidden');
+document.getElementById('final-score').innerText = score;
+
+const message = document.getElementById('final-message');
+if (score >= 80) message.innerText = "Luar biasa! Kamu adalah penjelajah sejati.";
+else if (score >= 50) message.innerText = "Cukup bagus! Sedikit lagi kamu akan jadi ahli.";
+else message.innerText = "Terus belajar, dunia ini sangat luas!";
+}
+
+function restartGame() {
+currentQuestion = 0;
+score = 0;
+scoreDisplay.innerText = "0";
+endScreen.classList.add('hidden');
+startScreen.classList.remove('hidden');
+}
+</script>
+</body>
+</html>
